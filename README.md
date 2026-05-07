@@ -108,10 +108,10 @@ docker run -p 7860:7860 gemini-live-pipecat
 
 ## Repository layout
 
-- `client/` — frontend application and build scripts
-- `server/` — Python backend, environment examples, and server logic
-- `Dockerfile` — container build instructions
-- `README.md` — project documentation
+- `client/` — frontend application source, package manifest, and Vite configuration
+- `server/` — Python backend service, example environment file, and server code
+- `Dockerfile` — container build instructions for local and production deployments
+- `README.md` — project documentation and usage guidance
 
 ## Contributing
 
