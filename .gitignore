@@ -11,6 +11,8 @@
 /build
 /dist
 /client/dist
+/client/build
+/client/.cache
 .DS_Store
 
 # Misc
