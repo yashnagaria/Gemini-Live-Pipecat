@@ -127,6 +127,12 @@ docker run -p 7860:7860 gemini-live-pipecat
 - `fix/short-description`
 - `docs/short-description`
 
+## Troubleshooting
+
+- If the frontend does not reload, stop the dev server and restart `npm run dev`.
+- If the backend cannot start, verify `server/.env` and required credentials.
+- If Docker fails to build, ensure the current working directory is the repository root.
+
 ## License
 
 This project is licensed under the MIT License. See the `LICENSE` file for details.
