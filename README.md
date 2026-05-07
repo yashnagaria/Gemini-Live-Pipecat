@@ -94,6 +94,12 @@ Build the container image from the repository root:
 docker build -t gemini-live-pipecat .
 ```
 
+Use a predictable image tag and map the backend port for local testing:
+
+```powershell
+docker run -p 7860:7860 gemini-live-pipecat
+```
+
 Run the container locally:
 
 ```powershell
