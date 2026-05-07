@@ -121,6 +121,12 @@ docker run -p 7860:7860 gemini-live-pipecat
 4. Push the branch to GitHub
 5. Open a pull request
 
+### Recommended branch naming
+
+- `feature/short-description`
+- `fix/short-description`
+- `docs/short-description`
+
 ## License
 
 This project is licensed under the MIT License. See the `LICENSE` file for details.
