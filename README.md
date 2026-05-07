@@ -1,0 +1,112 @@
+﻿# Gemini Live Pipecat
+
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+A real-time voice streaming project with a Python backend and a TypeScript/Vite frontend. This repository includes server code, client code, and deployment documentation.
+
+## Overview
+
+This project captures microphone audio in the browser, sends it to a local backend, and returns generated audio responses in real time. It is designed to run locally or inside a container while illustrating a full end-to-end voice pipeline.
+
+## Features
+
+- Real-time audio transport between browser and backend
+- Frontend built with Vite and TypeScript
+- Python backend using FastAPI and WebSocket handling
+- Local development and Docker-ready deployment support
+- Example environment configuration for secure setup
+
+## Prerequisites
+
+- Python 3.8 or newer
+- Node.js and npm
+- Docker (optional)
+- Google Cloud SDK (`gcloud`) if deploying to Cloud Run
+
+## Setup
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/yashnagaria/Gemini-Live-Pipecat.git
+cd Gemini-Live-Pipecat
+```
+
+### 2. Install backend dependencies
+
+```powershell
+cd server
+python -m venv venv
+# On Windows
+venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+### 3. Configure environment variables
+
+Copy the example file and update the values before running the backend.
+
+```powershell
+cd server
+copy .env.example .env
+```
+
+Open `server/.env` and set the credentials and voice configuration values.
+
+### 4. Install frontend dependencies
+
+```powershell
+cd ../client
+npm install
+```
+
+## Running locally
+
+### Start the backend server
+
+```powershell
+cd server
+python server.py
+```
+
+### Start the frontend client
+
+```powershell
+cd ../client
+npm run dev
+```
+
+Open the URL shown by Vite in your browser to use the application.
+
+## Docker deployment
+
+Build the container image from the repository root:
+
+```powershell
+docker build -t gemini-live-pipecat .
+```
+
+Run the container locally:
+
+```powershell
+docker run -p 7860:7860 gemini-live-pipecat
+```
+
+## Repository layout
+
+- `client/` — frontend application and build scripts
+- `server/` — Python backend, environment examples, and server logic
+- `Dockerfile` — container build instructions
+- `README.md` — project documentation
+
+## Contributing
+
+1. Fork the repository
+2. Create a new branch
+3. Commit your changes with a clear message
+4. Push the branch to GitHub
+5. Open a pull request
+
+## License
+
+This project is licensed under the MIT License. See the `LICENSE` file for details.
