@@ -53,6 +53,8 @@ copy .env.example .env
 
 Open `server/.env` and set the credentials and voice configuration values.
 
+> Keep secret values out of source control. Use `server/.env.example` as the template and do not commit the generated `server/.env` file.
+
 ### 4. Install frontend dependencies
 
 ```powershell
