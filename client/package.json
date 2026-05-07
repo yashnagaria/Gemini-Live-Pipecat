@@ -9,6 +9,11 @@
     "preview": "vite preview"
   },
   "description": "Frontend client for Gemini Live Pipecat with real-time voice streaming.",
+  "homepage": "./",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yashnagaria/Gemini-Live-Pipecat.git"
+  },
   "keywords": [],
   "author": "yashnagaria",
   "license": "ISC",
