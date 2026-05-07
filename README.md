@@ -60,6 +60,12 @@ cd ../client
 npm install
 ```
 
+## Quick start
+
+1. Start the backend server in the `server` folder.
+2. Start the frontend client in the `client` folder.
+3. Open the URL shown by Vite in your browser.
+
 ## Running locally
 
 ### Start the backend server
