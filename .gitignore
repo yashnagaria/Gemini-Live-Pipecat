@@ -32,3 +32,7 @@ __pycache__/
 *.pyc
 server/voice_cloning_key_f.txt
 server/voice_cloning_key_m.txt
+
+# Runtime secrets mounted into the container
+/secrets/*
+!/secrets/.gitkeep

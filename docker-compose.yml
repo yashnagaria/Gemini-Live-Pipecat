@@ -1,0 +1,23 @@
+# Convenience wrapper around the Dockerfile for local/single-host deployment.
+#   1. cp server/.env.example server/.env   and fill in the values
+#   2. put your service-account key in ./secrets/ (the folder is gitignored)
+#   3. docker compose up --build
+#
+# Inside the container the key is visible at /secrets/service-account-key.json,
+# so set GOOGLE_APPLICATION_CREDENTIALS to that path in server/.env.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gemini-live-pipecat
+    ports:
+      - "7860:7860"
+    env_file:
+      - server/.env
+    volumes:
+      # Secrets are mounted at runtime rather than baked into the image.
+      # Drop the whole block if you run on GCP with Application Default Credentials.
+      - ./secrets:/secrets:ro
+    restart: unless-stopped

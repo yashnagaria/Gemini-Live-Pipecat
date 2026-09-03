@@ -16,12 +16,6 @@ from fastapi.middleware.cors import CORSMiddleware
 # Load environment variables
 load_dotenv(override=True)
 
-# Monkey-patch pipecat-ai to fix a bug in the library
-# The GeminiMultimodalLiveLLMService uses the 'websockets' library but doesn't import it.
-# This patch injects the websockets module into the library's namespace.
-import pipecat.services.gemini_multimodal_live.gemini
-pipecat.services.gemini_multimodal_live.gemini.websockets = websockets
-
 from agent_live import run_agent_live
 from agent import run_agent
 from system_prompt import SYSTEM_PROMPT, tts_prompt
@@ -147,13 +141,16 @@ async def bot_connect(request: Request) -> Dict[Any, Any]:
 async def get_system_prompt():
     return {"system_prompt": SYSTEM_PROMPT}
 
-# Mount the static files directory
-if os.path.exists("client/dist"):
-    app.mount("/assets", StaticFiles(directory="client/dist/assets"), name="assets")
-    
+# Mount the built frontend, resolved relative to this file so the server works
+# regardless of the working directory it is started from (e.g. inside Docker).
+CLIENT_DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "client", "dist")
+
+if os.path.isdir(CLIENT_DIST):
+    app.mount("/assets", StaticFiles(directory=os.path.join(CLIENT_DIST, "assets")), name="assets")
+
     @app.get("/{catch_all:path}")
     async def read_index(catch_all: str):
-        return FileResponse('client/dist/index.html')
+        return FileResponse(os.path.join(CLIENT_DIST, "index.html"))
 
 async def main():
     port = int(os.environ.get("PORT", 7860))

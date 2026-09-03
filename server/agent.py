@@ -88,7 +88,13 @@ async def run_agent(
     tts_voice_prompt: Optional[str] = None,
     system_instruction: Optional[str] = None,
 ):
-    project_id = os.getenv("GCP_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT") or "deep-clock-339817"
+    project_id = os.getenv("GCP_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT")
+    if not project_id:
+        raise RuntimeError(
+            "No Google Cloud project configured. Set GCP_PROJECT_ID (or "
+            "GOOGLE_CLOUD_PROJECT) in server/.env, or pass it to the container "
+            "with -e GCP_PROJECT_ID=<your-project>."
+        )
     location = os.getenv("GCP_LOCATION") or os.getenv("GOOGLE_CLOUD_LOCATION") or "us-central1"
 
     transport = FastAPIWebsocketTransport(

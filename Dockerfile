@@ -1,40 +1,57 @@
-# Stage 1: Build the client
-FROM node:18-slim as client
+# syntax=docker/dockerfile:1
+
+# ---------- Stage 1: build the frontend ----------
+FROM node:20-slim AS client
+
 WORKDIR /app/client
-COPY client/package*.json ./
-RUN npm install
+
+# Install from the lockfile first so this layer is cached across source edits
+COPY client/package.json client/package-lock.json ./
+RUN npm ci
+
+# `npm run build` runs `tsc` then `vite build`, emitting /app/client/dist
 COPY client/ ./
 RUN npm run build
 
 
-# Stage 2: Build the server
-FROM python:3.12 as server
+# ---------- Stage 2: run the backend ----------
+FROM python:3.12 AS server
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PORT=7860
+
 WORKDIR /app
 
-# Install all required system-level build dependencies
-RUN apt-get update && apt-get install -y \
+# System-level build dependencies for the audio/image wheels
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libjpeg-dev \
     zlib1g-dev \
     libsndfile1-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Older pip resolvers mis-handle the extras in the google-* pins, so upgrade
+# before installing the pinned dependency set.
 COPY server/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
+
 COPY server/ .
 COPY --from=client /app/client/dist ./client/dist
 
-# Copy the voice cloning keys and set the environment variables
-COPY server/voice_cloning_key_m.txt /app/voice_cloning_key_m.txt
-COPY server/voice_cloning_key_f.txt /app/voice_cloning_key_f.txt
-ENV CLONE_TTS_VOICE_KEY_MALE="/app/voice_cloning_key_m.txt"
-ENV CLONE_TTS_VOICE_KEY_FEMALE="/app/voice_cloning_key_f.txt"
+# Secrets are never baked into the image. Supply them at runtime:
+#   - Google credentials: mount a service-account key and set
+#     GOOGLE_APPLICATION_CREDENTIALS, or rely on ADC when running on GCP.
+#   - Voice cloning keys (only needed for the Custom-Male/Custom-Female
+#     voices): mount them and set CLONE_TTS_VOICE_KEY_MALE / _FEMALE.
+# See README.md > Docker deployment.
 
-# Expose the port the app runs on
+RUN useradd --create-home --uid 1000 appuser && chown -R appuser:appuser /app
+USER appuser
+
 EXPOSE 7860
 
-# Set the entrypoint for Google Cloud Buildpacks
-ENV GOOGLE_ENTRYPOINT="python server.py"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT','7860') + '/connect/system-prompt', timeout=4)" || exit 1
 
-# Run the application
 CMD ["python", "server.py"]

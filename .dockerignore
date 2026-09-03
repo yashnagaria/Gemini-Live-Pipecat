@@ -1,23 +1,38 @@
-# Ignore node_modules
-**/node_modules
-
-# Ignore build artifacts
-**/dist
-**/build
-
-# Ignore .env files
-.env
-**/.env
-
-# Ignore logs
-*.log
-logs
-**/*.log
-
-# Ignore git
+# Git metadata
 .git
 .gitignore
+.github
 
-# Ignore OS-specific files
+# Node dependencies and build output
+**/node_modules
+**/dist
+**/build
+**/.cache
+
+# Python virtualenvs and bytecode
+**/venv
+**/.venv
+**/__pycache__
+**/*.pyc
+
+# Secrets - never bake these into the image, mount them at runtime instead
+.env
+**/.env
+**/*.env
+!**/.env.example
+**/service-account*.json
+**/voice_cloning_key_*.txt
+/secrets
+
+# Logs and OS cruft
+*.log
+logs
 .DS_Store
 Thumbs.db
+
+# Repo docs and screenshots that the image does not need
+# (scoped to the repo root so client/public assets are still copied)
+/architecture.jpeg
+/bot_UI.jpeg
+/LICENSE
+server/plan.md

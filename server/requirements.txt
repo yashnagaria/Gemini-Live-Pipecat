@@ -83,7 +83,10 @@ typing_extensions==4.14.1
 ujson==5.10.0
 urllib3==2.5.0
 uvicorn==0.35.0
-uvloop==0.21.0
+# uvloop is an optional uvicorn speedup and has no Windows support.
+# The marker keeps `pip install -r requirements.txt` working on Windows
+# while still installing it in the Linux container.
+uvloop==0.21.0; sys_platform != "win32"
 watchfiles==1.1.0
 websockets==13.1
 yarl==1.20.1

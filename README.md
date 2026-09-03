@@ -88,29 +88,102 @@ Open the URL shown by Vite in your browser to use the application.
 
 ## Docker deployment
 
-Build the container image from the repository root:
+The image is built in two stages: the Vite frontend is compiled with Node, and
+the resulting `client/dist` bundle is copied into the Python image, which serves
+both the API and the static files on a single port. No secrets are baked into
+the image — credentials are supplied at runtime.
+
+### 1. Build
+
+Build from the repository root, so the build context contains both `client/` and
+`server/`:
 
 ```powershell
 docker build -t gemini-live-pipecat .
 ```
 
-Use a predictable image tag and map the backend port for local testing:
+### 2. Provide credentials
+
+The backend talks to Vertex AI, so the container needs a Google Cloud identity:
+
+- **Off GCP** (laptop, on-prem, another cloud): mount a service-account key and
+  point `GOOGLE_APPLICATION_CREDENTIALS` at the path *inside* the container.
+- **On GCP** (Cloud Run, GCE, GKE): attach a service account to the workload and
+  leave `GOOGLE_APPLICATION_CREDENTIALS` unset — Application Default
+  Credentials are picked up automatically.
+
+The service account needs Vertex AI access, plus Cloud Text-to-Speech and Cloud
+Speech-to-Text if you use the `tts-llm-stt` bot type. Enable those APIs on the
+project first.
+
+### 3. Run
 
 ```powershell
-docker run -p 7860:7860 gemini-live-pipecat
+docker run --rm -p 7860:7860 `
+  -e GCP_PROJECT_ID=your-gcp-project-id `
+  -e GCP_LOCATION=us-central1 `
+  -e GOOGLE_APPLICATION_CREDENTIALS=/secrets/service-account-key.json `
+  -v ${PWD}/secrets:/secrets:ro `
+  gemini-live-pipecat
 ```
 
-Run the container locally:
+Then open <http://localhost:7860>.
+
+Or with Compose, which reads `server/.env` and mounts `./secrets` for you:
 
 ```powershell
-docker run -p 7860:7860 gemini-live-pipecat
+docker compose up --build
 ```
+
+### Runtime configuration
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GCP_PROJECT_ID` | Yes | Vertex AI project. Startup fails with a clear error if unset. |
+| `GCP_LOCATION` | No | Vertex AI region, defaults to `us-central1`. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Off GCP only | Path to a mounted service-account key. |
+| `GEMINI_API_KEY` | Only for one model | Needed just for `gemini-3.1-flash-live-preview`, which uses AI Studio rather than Vertex AI. |
+| `CLONE_TTS_VOICE_KEY_MALE` / `_FEMALE` | Only for cloned voices | Paths to mounted voice-cloning keys, used by the `Custom-Male` / `Custom-Female` voices. |
+| `PORT` | No | Listen port, defaults to `7860`. |
+
+Put secrets in `./secrets/` (gitignored, and excluded from the build context) and
+mount that folder rather than copying keys into the image.
+
+### Deploying to Cloud Run
+
+The backend hands the browser a `wss://` URL when it detects Cloud Run, so the
+service works behind the managed TLS endpoint with no extra configuration. These
+are long-lived WebSocket connections, so the defaults need adjusting:
+
+```powershell
+gcloud run deploy gemini-live-pipecat `
+  --source . `
+  --region us-central1 `
+  --service-account your-sa@your-project.iam.gserviceaccount.com `
+  --set-env-vars GCP_PROJECT_ID=your-gcp-project-id,GCP_LOCATION=us-central1 `
+  --timeout 3600 `
+  --session-affinity `
+  --cpu-boost `
+  --min-instances 1 `
+  --allow-unauthenticated
+```
+
+`--timeout 3600` keeps calls from being cut off mid-conversation,
+`--session-affinity` keeps a client pinned to the instance holding its pipeline,
+and `--min-instances 1` avoids a cold start on the first connection.
+
+> The `/ws` endpoint has no authentication and CORS is open to all origins.
+> Anyone with the URL can start a session against your Vertex AI quota, so put
+> the service behind IAP or add an auth check before exposing it publicly.
 
 ## Repository layout
 
 - `client/` — frontend application source, package manifest, and Vite configuration
 - `server/` — Python backend service, example environment file, and server code
 - `Dockerfile` — container build instructions for local and production deployments
+- `docker-compose.yml` — local container run with `server/.env` and mounted secrets
+- `.dockerignore` — keeps secrets, dependencies, and build output out of the build context
+- `secrets/` — gitignored folder for keys mounted into the container at runtime
 - `README.md` — project documentation and usage guidance
 
 ## Contributing
@@ -132,6 +205,7 @@ docker run -p 7860:7860 gemini-live-pipecat
 - If the frontend does not reload, stop the dev server and restart `npm run dev`.
 - If the backend cannot start, verify `server/.env` and required credentials.
 - If Docker fails to build, ensure the current working directory is the repository root.
+- If a call drops immediately, check the container logs: a missing `GCP_PROJECT_ID` or unreadable credentials file surfaces there rather than in the browser.
 
 ## License
 
